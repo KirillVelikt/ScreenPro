@@ -18,6 +18,11 @@ jobs:
         run: dotnet restore ScreenPro.sln
       - name: Publish self-contained Windows x64
         run: dotnet publish src/ScreenPro/ScreenPro.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - name: Add setup helper and documentation
+        shell: pwsh
+        run: |
+          Copy-Item scripts/Setup-FFmpeg.ps1 publish/Setup-FFmpeg.ps1
+          Copy-Item README.md publish/README.txt
       - name: Package
         shell: pwsh
         run: Compress-Archive -Path publish/* -DestinationPath ScreenPro-Windows-x64.zip -Force
