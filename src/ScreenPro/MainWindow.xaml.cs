@@ -57,7 +57,7 @@ public partial class MainWindow : Window
         if (page == EditorPage) RefreshEditorStatus();
     }
 
-    private void SetNavState(Button button, bool active)
+    private void SetNavState(System.Windows.Controls.Button button, bool active)
     {
         button.Background = active ? new SolidColorBrush(Color.FromRgb(238, 242, 255)) : Brushes.Transparent;
         button.BorderBrush = active ? new SolidColorBrush(Color.FromRgb(238, 242, 255)) : Brushes.Transparent;
