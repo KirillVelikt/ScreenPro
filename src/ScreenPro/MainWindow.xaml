@@ -130,6 +130,7 @@
                         <Button Content="Сохранить проект" Margin="8,0,0,0" Click="SaveProject_Click"/>
                         <Button Content="＋ Импорт видео" Background="#315EFB" Foreground="White" BorderBrush="#315EFB" Click="AddClips_Click"/>
                         <Button Content="Добавить музыку" Margin="8,0,0,0" Click="AddMusic_Click"/>
+                        <Button Content="Добавить озвучку" Margin="8,0,0,0" Click="AddVoice_Click"/>
                         <Button Content="Удалить клип" Margin="8,0,0,0" Click="RemoveClip_Click"/>
                         <Button Content="↑" Margin="8,0,0,0" Width="42" Click="MoveClipUp_Click"/>
                         <Button Content="↓" Margin="5,0,0,0" Width="42" Click="MoveClipDown_Click"/>
@@ -188,18 +189,33 @@
 
                     <Border Grid.Row="3" Background="White" CornerRadius="14" BorderBrush="#E7ECF4" BorderThickness="1" Padding="12">
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.5*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="1.5*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="Музыкальная дорожка" FontWeight="Bold" Foreground="#25314A"/>
                                 <TextBlock x:Name="MusicPathText" Text="Музыка не добавлена" Foreground="#7B879C" FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0">
-                                <TextBlock Text="Громкость" VerticalAlignment="Center" Foreground="#7B879C" Margin="0,0,7,0"/>
-                                <Slider x:Name="MusicVolumeSlider" Minimum="0" Maximum="1" Value="0.18" Width="110" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
+                                <TextBlock Text="Музыка" VerticalAlignment="Center" Foreground="#7B879C" Margin="0,0,6,0"/>
+                                <Slider x:Name="MusicVolumeSlider" Minimum="0" Maximum="1" Value="0.18" Width="85" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="Очистить" Click="ClearMusic_Click" Margin="0,0,8,0"/>
-                                <Button x:Name="ExportButton" Content="Экспорт MP4" Background="#315EFB" Foreground="White" BorderBrush="#315EFB" Padding="18,10" Click="ExportJoined_Click"/>
+                            <StackPanel Grid.Column="2" Margin="10,0">
+                                <TextBlock Text="Дорожка озвучки" FontWeight="Bold" Foreground="#25314A"/>
+                                <TextBlock x:Name="VoicePathText" Text="Озвучка не добавлена" Foreground="#7B879C" FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
+                                <TextBlock Text="Голос" VerticalAlignment="Center" Foreground="#7B879C" Margin="0,0,6,0"/>
+                                <Slider x:Name="VoiceVolumeSlider" Minimum="0" Maximum="2" Value="1" Width="75" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="× Музыка" Click="ClearMusic_Click" Margin="0,0,5,0" Padding="8,7"/>
+                                <Button Content="× Голос" Click="ClearVoice_Click" Margin="0,0,5,0" Padding="8,7"/>
+                                <Button x:Name="ExportButton" Content="Экспорт MP4" Background="#315EFB" Foreground="White" BorderBrush="#315EFB" Padding="14,10" Click="ExportJoined_Click"/>
                             </StackPanel>
                         </Grid>
                     </Border>
