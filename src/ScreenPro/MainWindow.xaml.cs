@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Text.Json;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -20,6 +21,7 @@ public partial class MainWindow : Window
     private AppSettings _settings = SettingsService.Load();
     private string? _currentOutput;
     private string? _musicPath;
+    private double _previewStartSeconds;
 
     public MainWindow()
     {
@@ -318,9 +320,8 @@ public partial class MainWindow : Window
         try
         {
             PreviewPlayer.Stop();
+            _previewStartSeconds = clip.TrimStart;
             PreviewPlayer.Source = new Uri(clip.FullPath);
-            PreviewPlayer.Position = TimeSpan.FromSeconds(clip.TrimStart);
-            PreviewPlayer.Play();
             PreviewInfo.Text = clip.Name;
         }
         catch (Exception ex)
@@ -340,7 +341,7 @@ public partial class MainWindow : Window
         catch (Exception ex) { MessageBox.Show(ex.Message, "Предпросмотр"); }
     }
 
-    private void PausePreview_Click(object sender, RoutedEventArgs e) { try { PreviewPlayer.Pause(); } catch { } }
+    private void PreviewPlayer_MediaOpened(object sender, RoutedEventArgs e)\n    {\n        try { PreviewPlayer.Position = TimeSpan.FromSeconds(_previewStartSeconds); PreviewPlayer.Play(); } catch { }\n    }\n\n    private void PausePreview_Click(object sender, RoutedEventArgs e) { try { PreviewPlayer.Pause(); } catch { } }
     private void StopPreview_Click(object sender, RoutedEventArgs e) { try { PreviewPlayer.Stop(); } catch { } }
 
     private async void ExportJoined_Click(object sender, RoutedEventArgs e)
@@ -389,6 +390,100 @@ public partial class MainWindow : Window
     private void RefreshEditorStatus()
     {
         EditorCount.Text = $"Клипов: {_timeline.Count} · Общая длительность: {TimeSpan.FromSeconds(_timeline.Sum(c => c.EffectiveDuration)):hh\\:mm\\:ss}";
+    }
+
+
+    private void SaveProject_Click(object sender, RoutedEventArgs e)
+    {
+        if (_timeline.Count == 0)
+        {
+            MessageBox.Show("Добавьте хотя бы один клип перед сохранением проекта.", "ScreenPro");
+            return;
+        }
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "Проект ScreenPro (*.screenpro)|*.screenpro",
+            DefaultExt = ".screenpro",
+            FileName = "Мой проект.screenpro"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        var project = new EditorProjectState
+        {
+            Clips = _timeline.Select(c => new EditorProjectClip
+            {
+                FullPath = c.FullPath, TrimStart = c.TrimStart, TrimEnd = c.TrimEnd
+            }).ToList(),
+            MusicPath = _musicPath,
+            MusicVolume = MusicVolumeSlider.Value,
+            TitleText = TitleTextBox.Text,
+            TitleDuration = TitleDurationText.Text
+        };
+        File.WriteAllText(dialog.FileName, JsonSerializer.Serialize(project, new JsonSerializerOptions { WriteIndented = true }));
+        EditorStatus.Text = "Проект сохранён";
+    }
+
+    private void OpenProject_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "Проект ScreenPro (*.screenpro)|*.screenpro|Файлы JSON (*.json)|*.json",
+            Title = "Открыть проект монтажа"
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var project = JsonSerializer.Deserialize<EditorProjectState>(File.ReadAllText(dialog.FileName))
+                ?? throw new InvalidDataException("Файл проекта пуст или повреждён.");
+            _timeline.Clear();
+            foreach (var item in project.Clips)
+            {
+                if (!File.Exists(item.FullPath)) continue;
+                var info = new FileInfo(item.FullPath);
+                var duration = _editor.GetDurationSeconds(item.FullPath);
+                var start = Math.Clamp(item.TrimStart, 0, Math.Max(0, duration - 0.05));
+                var end = item.TrimEnd <= 0 ? duration : Math.Clamp(item.TrimEnd, start + 0.05, duration);
+                _timeline.Add(new EditorClip
+                {
+                    Index = _timeline.Count + 1,
+                    Name = info.Name,
+                    FullPath = info.FullName,
+                    DurationSeconds = duration,
+                    TrimStart = start,
+                    TrimEnd = end,
+                    SizeText = FormatSize(info.Length)
+                });
+            }
+            _musicPath = !string.IsNullOrWhiteSpace(project.MusicPath) && File.Exists(project.MusicPath) ? project.MusicPath : null;
+            MusicPathText.Text = _musicPath ?? "Музыка не добавлена";
+            MusicVolumeSlider.Value = Math.Clamp(project.MusicVolume, 0, 1);
+            TitleTextBox.Text = project.TitleText ?? "";
+            TitleDurationText.Text = string.IsNullOrWhiteSpace(project.TitleDuration) ? "5" : project.TitleDuration;
+            TimelineGrid.SelectedIndex = _timeline.Count > 0 ? 0 : -1;
+            RefreshEditorStatus();
+            EditorStatus.Text = "Проект загружен";
+            if (_timeline.Count == 0) MessageBox.Show("В проекте не найдено доступных исходных видеофайлов.", "ScreenPro");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Не удалось открыть проект.\n" + ex.Message, "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private sealed class EditorProjectState
+    {
+        public List<EditorProjectClip> Clips { get; set; } = new();
+        public string? MusicPath { get; set; }
+        public double MusicVolume { get; set; } = 0.18;
+        public string TitleText { get; set; } = "";
+        public string TitleDuration { get; set; } = "5";
+    }
+
+    private sealed class EditorProjectClip
+    {
+        public string FullPath { get; set; } = "";
+        public double TrimStart { get; set; }
+        public double TrimEnd { get; set; }
     }
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
