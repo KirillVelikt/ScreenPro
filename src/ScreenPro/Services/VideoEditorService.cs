@@ -46,12 +46,13 @@ public sealed class VideoEditorService
 
     public async Task ExportAsync(
         IReadOnlyList<EditorClip> clips, string? musicFile, double musicVolume,
-        string titleText, double titleDuration, int width, int height, int fps,
+        string? voiceFile, double voiceVolume, string titleText, double titleDuration, int width, int height, int fps,
         string quality, string outputPath, CancellationToken cancellationToken = default)
     {
         if (clips.Count == 0) throw new InvalidOperationException("Добавьте хотя бы один видеоклип на временную шкалу.");
         if (clips.Any(c => !File.Exists(c.FullPath))) throw new FileNotFoundException("Один из исходных видеофайлов не найден.");
         if (!string.IsNullOrWhiteSpace(musicFile) && !File.Exists(musicFile)) throw new FileNotFoundException("Файл музыкальной дорожки не найден.");
+        if (!string.IsNullOrWhiteSpace(voiceFile) && !File.Exists(voiceFile)) throw new FileNotFoundException("Файл озвучки не найден.");
         var ffmpeg = FindTool("ffmpeg.exe") ?? throw new FileNotFoundException("Не найден ffmpeg.exe. Поместите ffmpeg.exe и ffprobe.exe рядом с ScreenPro.exe или добавьте их в PATH.");
         Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? AppContext.BaseDirectory);
 
@@ -81,9 +82,17 @@ public sealed class VideoEditorService
         var musicInput = -1;
         if (!string.IsNullOrWhiteSpace(musicFile) && musicVolume > 0.001)
         {
-            musicInput = nextInput;
+            if (!HasAudio(musicFile)) throw new InvalidOperationException("В музыкальном файле не найдена аудиодорожка.");
+            musicInput = nextInput++;
             psi.ArgumentList.Add("-stream_loop"); psi.ArgumentList.Add("-1");
             psi.ArgumentList.Add("-i"); psi.ArgumentList.Add(musicFile);
+        }
+        var voiceInput = -1;
+        if (!string.IsNullOrWhiteSpace(voiceFile) && voiceVolume > 0.001)
+        {
+            if (!HasAudio(voiceFile)) throw new InvalidOperationException("В файле озвучки не найдена аудиодорожка.");
+            voiceInput = nextInput;
+            psi.ArgumentList.Add("-i"); psi.ArgumentList.Add(voiceFile);
         }
 
         var graph = new List<string>();
@@ -110,10 +119,20 @@ public sealed class VideoEditorService
         }
 
         var audioLabel = "acat";
+        var mixInputs = new List<string> { "[acat]" };
         if (musicInput >= 0)
         {
             graph.Add($"[{musicInput}:a:0]volume={F(Math.Clamp(musicVolume, 0, 1))},aresample=48000[music]");
-            graph.Add("[acat][music]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[aout]");
+            mixInputs.Add("[music]");
+        }
+        if (voiceInput >= 0)
+        {
+            graph.Add($"[{voiceInput}:a:0]volume={F(Math.Clamp(voiceVolume, 0, 1))},aresample=48000[voice]");
+            mixInputs.Add("[voice]");
+        }
+        if (mixInputs.Count > 1)
+        {
+            graph.Add($"{string.Concat(mixInputs)}amix=inputs={mixInputs.Count}:duration=first:dropout_transition=2:normalize=0[aout]");
             audioLabel = "aout";
         }
 
