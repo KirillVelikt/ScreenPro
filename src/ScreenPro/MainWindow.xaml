@@ -97,8 +97,8 @@
                                 <TextBlock Text="Папка сохранения" Foreground="#7B879C" FontSize="11" Margin="0,0,0,6"/>
                                 <DockPanel><Button Content="Обзор" DockPanel.Dock="Right" Padding="10,6" Margin="7,0,0,0" Click="BrowseFolder_Click"/><TextBox x:Name="FolderText" IsReadOnly="True" VerticalContentAlignment="Center"/></DockPanel>
                                 <TextBlock Text="Микрофон (необязательно)" Foreground="#7B879C" FontSize="11" Margin="0,13,0,6"/>
-                                <TextBox x:Name="MicrophoneText" ToolTip="Точное имя DirectShow-устройства"/>
-                                <TextBlock Text="Оставьте поле пустым, чтобы записывать только экран." Foreground="#9AA4B6" FontSize="10" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                <DockPanel><Button Content="Найти устройства" DockPanel.Dock="Right" Margin="8,0,0,0" Click="DetectMicrophone_Click"/><TextBox x:Name="MicrophoneText" ToolTip="Выберите микрофон или Stereo Mix для системного звука"/></DockPanel>
+                                <TextBlock Text="Выберите микрофон или Stereo Mix (если он доступен), чтобы добавить звук к записи. Поле можно оставить пустым." Foreground="#9AA4B6" FontSize="10" TextWrapping="Wrap" Margin="0,5,0,0"/>
                             </StackPanel>
                         </Border>
                     </Grid>
