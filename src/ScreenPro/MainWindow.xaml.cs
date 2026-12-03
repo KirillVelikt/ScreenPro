@@ -60,8 +60,8 @@ public partial class MainWindow : Window
 
     private void SetNavState(System.Windows.Controls.Button button, bool active)
     {
-        button.Background = active ? new SolidColorBrush(Color.FromRgb(238, 242, 255)) : Brushes.Transparent;
-        button.BorderBrush = active ? new SolidColorBrush(Color.FromRgb(238, 242, 255)) : Brushes.Transparent;
+        button.Background = active ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(238, 242, 255)) : System.Windows.Media.Brushes.Transparent;
+        button.BorderBrush = active ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(238, 242, 255)) : System.Windows.Media.Brushes.Transparent;
         button.Foreground = active ? (Brush)FindResource("AccentBrush") : (Brush)FindResource("TextBrush");
     }
 
@@ -81,9 +81,9 @@ public partial class MainWindow : Window
             await _recorder.StartAsync(_currentOutput, _settings.Fps, _settings.Quality, _settings.Microphone);
             _timer.Start();
             StopButton.IsEnabled = true;
-            RecordingDot.Fill = new SolidColorBrush(Color.FromRgb(230, 64, 75));
+            RecordingDot.Fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(230, 64, 75));
             CaptureStatus.Text = "ИДЁТ ЗАПИСЬ";
-            CaptureStatus.Foreground = new SolidColorBrush(Color.FromRgb(220, 55, 70));
+            CaptureStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 55, 70));
             StartButton.Content = "●  Запись идёт";
         }
         catch (Exception ex)
@@ -102,9 +102,9 @@ public partial class MainWindow : Window
             _timer.Stop();
             StartButton.IsEnabled = true;
             StartButton.Content = "●  Начать запись";
-            RecordingDot.Fill = new SolidColorBrush(Color.FromRgb(184, 192, 206));
+            RecordingDot.Fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(184, 192, 206));
             CaptureStatus.Text = "СОХРАНЕНО";
-            CaptureStatus.Foreground = new SolidColorBrush(Color.FromRgb(33, 133, 86));
+            CaptureStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(33, 133, 86));
             TimerText.Text = "00:00:00";
             RefreshLibrary();
             if (_currentOutput is not null && File.Exists(_currentOutput))
@@ -152,29 +152,29 @@ public partial class MainWindow : Window
                 Height = 220,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ResizeMode = ResizeMode.NoResize,
-                Background = Brushes.White
+                Background = System.Windows.Media.Brushes.White
             };
             var panel = new StackPanel { Margin = new Thickness(20) };
             panel.Children.Add(new TextBlock
             {
                 Text = "Выберите микрофон или Stereo Mix для записи звука системы:",
                 TextWrapping = TextWrapping.Wrap,
-                Foreground = new SolidColorBrush(Color.FromRgb(37, 49, 74)),
+                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 49, 74)),
                 Margin = new Thickness(0, 0, 0, 12)
             });
-            var combo = new ComboBox { ItemsSource = devices, SelectedIndex = 0, MinHeight = 34 };
+            var combo = new System.Windows.Controls.ComboBox { ItemsSource = devices, SelectedIndex = 0, MinHeight = 34 };
             panel.Children.Add(combo);
             panel.Children.Add(new TextBlock
             {
                 Text = "Stereo Mix доступен не на каждом компьютере. Если его нет, можно использовать микрофон.",
                 TextWrapping = TextWrapping.Wrap,
-                Foreground = new SolidColorBrush(Color.FromRgb(123, 135, 156)),
+                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(123, 135, 156)),
                 FontSize = 11,
                 Margin = new Thickness(0, 8, 0, 14)
             });
-            var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            var choose = new Button { Content = "Использовать устройство", Background = new SolidColorBrush(Color.FromRgb(49, 94, 251)), Foreground = Brushes.White, BorderBrush = Brushes.Transparent };
-            var cancel = new Button { Content = "Отмена", Margin = new Thickness(8, 0, 0, 0) };
+            var actions = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+            var choose = new System.Windows.Controls.Button { Content = "Использовать устройство", Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(49, 94, 251)), Foreground = System.Windows.Media.Brushes.White, BorderBrush = System.Windows.Media.Brushes.Transparent };
+            var cancel = new System.Windows.Controls.Button { Content = "Отмена", Margin = new Thickness(8, 0, 0, 0) };
             choose.Click += (_, _) =>
             {
                 if (combo.SelectedItem is string selected)
