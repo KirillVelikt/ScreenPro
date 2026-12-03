@@ -132,6 +132,74 @@ public partial class MainWindow : Window
         }
     }
 
+    private void DetectMicrophone_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var devices = _recorder.GetAudioDevices();
+            if (devices.Count == 0)
+            {
+                MessageBox.Show("FFmpeg не обнаружил аудиоустройств DirectShow. Проверьте подключение микрофона и настройки звука Windows.",
+                    "Аудиоустройства", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var picker = new Window
+            {
+                Title = "Выбор устройства записи",
+                Owner = this,
+                Width = 520,
+                Height = 220,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                ResizeMode = ResizeMode.NoResize,
+                Background = Brushes.White
+            };
+            var panel = new StackPanel { Margin = new Thickness(20) };
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Выберите микрофон или Stereo Mix для записи звука системы:",
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = new SolidColorBrush(Color.FromRgb(37, 49, 74)),
+                Margin = new Thickness(0, 0, 0, 12)
+            });
+            var combo = new ComboBox { ItemsSource = devices, SelectedIndex = 0, MinHeight = 34 };
+            panel.Children.Add(combo);
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Stereo Mix доступен не на каждом компьютере. Если его нет, можно использовать микрофон.",
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = new SolidColorBrush(Color.FromRgb(123, 135, 156)),
+                FontSize = 11,
+                Margin = new Thickness(0, 8, 0, 14)
+            });
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var choose = new Button { Content = "Использовать устройство", Background = new SolidColorBrush(Color.FromRgb(49, 94, 251)), Foreground = Brushes.White, BorderBrush = Brushes.Transparent };
+            var cancel = new Button { Content = "Отмена", Margin = new Thickness(8, 0, 0, 0) };
+            choose.Click += (_, _) =>
+            {
+                if (combo.SelectedItem is string selected)
+                {
+                    MicrophoneText.Text = selected;
+                    SettingsMicText.Text = selected;
+                    _settings.Microphone = selected;
+                    SettingsService.Save(_settings);
+                }
+                picker.DialogResult = true;
+                picker.Close();
+            };
+            cancel.Click += (_, _) => { picker.DialogResult = false; picker.Close(); };
+            actions.Children.Add(choose);
+            actions.Children.Add(cancel);
+            panel.Children.Add(actions);
+            picker.Content = panel;
+            picker.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Не удалось получить список устройств", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void SaveSettings_Click(object sender, RoutedEventArgs e)
     {
         SaveSettingsFromFields();
