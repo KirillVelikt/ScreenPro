@@ -62,7 +62,7 @@ public partial class MainWindow : Window
     {
         button.Background = active ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(238, 242, 255)) : System.Windows.Media.Brushes.Transparent;
         button.BorderBrush = active ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(238, 242, 255)) : System.Windows.Media.Brushes.Transparent;
-        button.Foreground = active ? (Brush)FindResource("AccentBrush") : (Brush)FindResource("TextBrush");
+        button.Foreground = active ? (System.Windows.Media.Brush)FindResource("AccentBrush") : (System.Windows.Media.Brush)FindResource("TextBrush");
     }
 
     private void NavRecord_Click(object sender, RoutedEventArgs e) => Navigate(RecordPage, "Запись экрана", "Записывайте рабочий стол, приложения и обучающие материалы");
