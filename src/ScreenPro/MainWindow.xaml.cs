@@ -12,6 +12,8 @@ namespace ScreenPro;
 public partial class MainWindow : Window
 {
     private readonly RecorderService _recorder = new();
+    private readonly VideoEditorService _editor = new();
+    private readonly List<string> _editClips = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private AppSettings _settings = SettingsService.Load();
     private string? _currentOutput;
@@ -42,10 +44,12 @@ public partial class MainWindow : Window
         NavSettings.Foreground = page == SettingsPage ? (Brush)FindResource("AccentBrush") : (Brush)FindResource("TextBrush");
         if (page == LibraryPage) RefreshLibrary();
         if (page == SettingsPage) SyncSettingsFields();
+        if (page == EditorPage) RefreshEditorList();
     }
     private void NavRecord_Click(object sender, RoutedEventArgs e) => Navigate(RecordPage, "Запись экрана", "Настройте параметры и начните запись рабочего стола");
     private void NavLibrary_Click(object sender, RoutedEventArgs e) => Navigate(LibraryPage, "Мои записи", "Все сохранённые видео в одном месте");
     private void NavSettings_Click(object sender, RoutedEventArgs e) => Navigate(SettingsPage, "Настройки", "Управление папками и аудиоустройствами");
+    private void NavEditor_Click(object sender, RoutedEventArgs e) => Navigate(EditorPage, "Видеомонтаж", "Соберите несколько записей в один MP4-файл");
 
     private async void StartButton_Click(object sender, RoutedEventArgs e)
     {
@@ -119,6 +123,71 @@ public partial class MainWindow : Window
     }
     private static string FormatSize(long bytes) => bytes >= 1024L*1024*1024 ? $"{bytes/(1024d*1024*1024):0.00} GB" : $"{bytes/(1024d*1024):0.0} MB";
     private void RefreshLibrary_Click(object sender, RoutedEventArgs e) => RefreshLibrary();
+
+    private void AddClips_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Видео (*.mp4;*.mov;*.mkv;*.avi)|*.mp4;*.mov;*.mkv;*.avi|Все файлы (*.*)|*.*", Multiselect = true };
+        if (dialog.ShowDialog() == true)
+        {
+            foreach (var file in dialog.FileNames)
+                if (!_editClips.Contains(file, StringComparer.OrdinalIgnoreCase)) _editClips.Add(file);
+            RefreshEditorList();
+        }
+    }
+
+    private void RemoveClip_Click(object sender, RoutedEventArgs e)
+    {
+        if (EditorList.SelectedItem is ScreenPro.Models.EditorClip clip) _editClips.Remove(clip.FullPath);
+        RefreshEditorList();
+    }
+
+    private void MoveClipUp_Click(object sender, RoutedEventArgs e) => MoveSelectedClip(-1);
+    private void MoveClipDown_Click(object sender, RoutedEventArgs e) => MoveSelectedClip(1);
+    private void MoveSelectedClip(int offset)
+    {
+        if (EditorList.SelectedItem is not ScreenPro.Models.EditorClip clip) return;
+        var index = _editClips.IndexOf(clip.FullPath);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= _editClips.Count) return;
+        (_editClips[index], _editClips[target]) = (_editClips[target], _editClips[index]);
+        RefreshEditorList();
+        EditorList.SelectedIndex = target;
+    }
+
+    private void RefreshEditorList()
+    {
+        var items = _editClips.Where(File.Exists).Select(p => new ScreenPro.Models.EditorClip
+        {
+            Name = Path.GetFileName(p), FullPath = p,
+            SizeText = FormatSize(new FileInfo(p).Length)
+        }).ToList();
+        EditorList.ItemsSource = items;
+        EditorCount.Text = $"Клипов: {items.Count}";
+    }
+
+    private async void ExportJoined_Click(object sender, RoutedEventArgs e)
+    {
+        if (_editClips.Count == 0) { MessageBox.Show("Сначала добавьте видеофайлы.", "ScreenPro"); return; }
+        var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Видео MP4 (*.mp4)|*.mp4", FileName = $"ScreenPro_Montage_{DateTime.Now:yyyyMMdd_HHmmss}.mp4", InitialDirectory = _settings.OutputFolder };
+        if (dialog.ShowDialog() != true) return;
+        ExportButton.IsEnabled = false;
+        EditorStatus.Text = "Идёт экспорт…";
+        try
+        {
+            await _editor.JoinAsync(_editClips.ToList(), dialog.FileName);
+            EditorStatus.Text = "Экспорт завершён";
+            MessageBox.Show($"Видео создано:\n{dialog.FileName}", "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) { EditorStatus.Text = "Ошибка экспорта"; MessageBox.Show(ex.Message, "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Error); }
+        finally { ExportButton.IsEnabled = true; }
+    }
+
+    private void OpenEditedVideo_Click(object sender, RoutedEventArgs e)
+    {
+        if (EditorList.SelectedItem is ScreenPro.Models.EditorClip clip && File.Exists(clip.FullPath))
+            Process.Start(new ProcessStartInfo(clip.FullPath) { UseShellExecute = true });
+    }
+
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
         Directory.CreateDirectory(_settings.OutputFolder);
