@@ -13,12 +13,12 @@ ScreenPro is a Windows desktop screen recorder with a built-in starter video edi
 - Arrange the clip order on a video timeline.
 - Preview a selected source clip.
 - Set an in-point and out-point (seconds) for each clip.
-- Add a music/audio bed and adjust its level.
+- Add a looping background-music bed and adjust its level.\n- Add a separate voice-over track and adjust its level.
 - Add a title overlay over the opening seconds.
 - Export a normalized 1920×1080, 30 FPS MP4 (H.264 video + AAC audio).
 - Save and reopen a `.screenpro` project. Source media remains at its original file paths.
 
-The editor currently uses one linear video track and one background audio track. It is an initial editor, not yet a full multi-track nonlinear suite: transitions, independent voice-over lanes, subtitles, keyframes and advanced effects are not included yet.
+The editor currently uses one linear video track, one looping music bed and one voice-over track, both mixed with the source audio. It is an initial nonlinear editor: clip transitions, multiple overlapping video layers, subtitles, keyframes and advanced effects are not included yet.
 
 ## Requirements
 - Windows 10/11 x64.
