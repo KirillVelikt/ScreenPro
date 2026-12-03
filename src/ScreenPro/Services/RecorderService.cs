@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.RegularExpressions;
 namespace ScreenPro.Services;
 
 public sealed class RecorderService : IDisposable
@@ -7,6 +8,29 @@ public sealed class RecorderService : IDisposable
     private Process? _process;
     public bool IsRecording => _process is { HasExited: false };
     public DateTime StartedAt { get; private set; }
+
+    public IReadOnlyList<string> GetAudioDevices()
+    {
+        var ffmpeg = FindFfmpeg() ?? throw new FileNotFoundException("Не найден ffmpeg.exe. Сначала выполните Setup-FFmpeg.ps1.");
+        var start = new ProcessStartInfo
+        {
+            FileName = ffmpeg,
+            WorkingDirectory = Path.GetDirectoryName(ffmpeg) ?? AppContext.BaseDirectory,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardError = true
+        };
+        foreach (var arg in new[] { "-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy" })
+            start.ArgumentList.Add(arg);
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Не удалось запустить FFmpeg.");
+        var output = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        return Regex.Matches(output, "\"([^\"]+)\"\\s+\\(audio\\)")
+            .Select(m => m.Groups[1].Value.Trim())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
 
     public async Task StartAsync(string outputPath, int fps, string quality, string? microphone, CancellationToken cancellationToken = default)
     {
