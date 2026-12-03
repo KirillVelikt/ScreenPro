@@ -1,4 +1,6 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,10 +15,11 @@ public partial class MainWindow : Window
 {
     private readonly RecorderService _recorder = new();
     private readonly VideoEditorService _editor = new();
-    private readonly List<string> _editClips = new();
+    private readonly ObservableCollection<EditorClip> _timeline = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private AppSettings _settings = SettingsService.Load();
     private string? _currentOutput;
+    private string? _musicPath;
 
     public MainWindow()
     {
@@ -28,28 +31,41 @@ public partial class MainWindow : Window
         SettingsMicText.Text = _settings.Microphone;
         FpsCombo.SelectedIndex = _settings.Fps switch { 24 => 0, 60 => 2, _ => 1 };
         QualityCombo.SelectedIndex = _settings.Quality switch { "Низкое" => 0, "Высокое" => 2, _ => 1 };
+        TimelineGrid.ItemsSource = _timeline;
         _timer.Tick += (_, _) => TimerText.Text = (DateTime.Now - _recorder.StartedAt).ToString(@"hh\:mm\:ss");
         RefreshLibrary();
     }
 
     private void Navigate(Grid page, string title, string subtitle)
     {
-        RecordPage.Visibility = Visibility.Collapsed; LibraryPage.Visibility = Visibility.Collapsed; SettingsPage.Visibility = Visibility.Collapsed;
-        page.Visibility = Visibility.Visible; PageTitle.Text = title; PageSubtitle.Text = subtitle;
-        NavRecord.Background = page == RecordPage ? new SolidColorBrush(Color.FromRgb(238,242,255)) : Brushes.Transparent;
-        NavLibrary.Background = page == LibraryPage ? new SolidColorBrush(Color.FromRgb(238,242,255)) : Brushes.Transparent;
-        NavSettings.Background = page == SettingsPage ? new SolidColorBrush(Color.FromRgb(238,242,255)) : Brushes.Transparent;
-        NavRecord.Foreground = page == RecordPage ? (Brush)FindResource("AccentBrush") : (Brush)FindResource("TextBrush");
-        NavLibrary.Foreground = page == LibraryPage ? (Brush)FindResource("AccentBrush") : (Brush)FindResource("TextBrush");
-        NavSettings.Foreground = page == SettingsPage ? (Brush)FindResource("AccentBrush") : (Brush)FindResource("TextBrush");
+        RecordPage.Visibility = Visibility.Collapsed;
+        LibraryPage.Visibility = Visibility.Collapsed;
+        EditorPage.Visibility = Visibility.Collapsed;
+        SettingsPage.Visibility = Visibility.Collapsed;
+        page.Visibility = Visibility.Visible;
+        PageTitle.Text = title;
+        PageSubtitle.Text = subtitle;
+
+        SetNavState(NavRecord, page == RecordPage);
+        SetNavState(NavLibrary, page == LibraryPage);
+        SetNavState(NavEditor, page == EditorPage);
+        SetNavState(NavSettings, page == SettingsPage);
         if (page == LibraryPage) RefreshLibrary();
         if (page == SettingsPage) SyncSettingsFields();
-        if (page == EditorPage) RefreshEditorList();
+        if (page == EditorPage) RefreshEditorStatus();
     }
-    private void NavRecord_Click(object sender, RoutedEventArgs e) => Navigate(RecordPage, "Запись экрана", "Настройте параметры и начните запись рабочего стола");
+
+    private void SetNavState(Button button, bool active)
+    {
+        button.Background = active ? new SolidColorBrush(Color.FromRgb(238, 242, 255)) : Brushes.Transparent;
+        button.BorderBrush = active ? new SolidColorBrush(Color.FromRgb(238, 242, 255)) : Brushes.Transparent;
+        button.Foreground = active ? (Brush)FindResource("AccentBrush") : (Brush)FindResource("TextBrush");
+    }
+
+    private void NavRecord_Click(object sender, RoutedEventArgs e) => Navigate(RecordPage, "Запись экрана", "Записывайте рабочий стол, приложения и обучающие материалы");
     private void NavLibrary_Click(object sender, RoutedEventArgs e) => Navigate(LibraryPage, "Мои записи", "Все сохранённые видео в одном месте");
+    private void NavEditor_Click(object sender, RoutedEventArgs e) => Navigate(EditorPage, "Видеомонтаж", "Монтаж клипов, обрезка, музыка и экспорт в MP4");
     private void NavSettings_Click(object sender, RoutedEventArgs e) => Navigate(SettingsPage, "Настройки", "Управление папками и аудиоустройствами");
-    private void NavEditor_Click(object sender, RoutedEventArgs e) => Navigate(EditorPage, "Видеомонтаж", "Соберите несколько записей в один MP4-файл");
 
     private async void StartButton_Click(object sender, RoutedEventArgs e)
     {
@@ -60,10 +76,11 @@ public partial class MainWindow : Window
             _currentOutput = Path.Combine(_settings.OutputFolder, $"ScreenPro_{DateTime.Now:yyyyMMdd_HHmmss}.mp4");
             StartButton.IsEnabled = false;
             await _recorder.StartAsync(_currentOutput, _settings.Fps, _settings.Quality, _settings.Microphone);
-            _timer.Start(); StopButton.IsEnabled = true;
-            RecordingDot.Fill = new SolidColorBrush(Color.FromRgb(230,64,75));
+            _timer.Start();
+            StopButton.IsEnabled = true;
+            RecordingDot.Fill = new SolidColorBrush(Color.FromRgb(230, 64, 75));
             CaptureStatus.Text = "ИДЁТ ЗАПИСЬ";
-            CaptureStatus.Foreground = new SolidColorBrush(Color.FromRgb(220,55,70));
+            CaptureStatus.Foreground = new SolidColorBrush(Color.FromRgb(220, 55, 70));
             StartButton.Content = "●  Запись идёт";
         }
         catch (Exception ex)
@@ -75,117 +92,303 @@ public partial class MainWindow : Window
 
     private async void StopButton_Click(object sender, RoutedEventArgs e)
     {
-        StopButton.IsEnabled = false;
-        await _recorder.StopAsync();
-        _timer.Stop(); StartButton.IsEnabled = true; StartButton.Content = "●  Начать запись";
-        RecordingDot.Fill = new SolidColorBrush(Color.FromRgb(184,192,206));
-        CaptureStatus.Text = "СОХРАНЕНО"; CaptureStatus.Foreground = new SolidColorBrush(Color.FromRgb(33,133,86));
-        TimerText.Text = "00:00:00"; RefreshLibrary();
-        if (_currentOutput is not null && File.Exists(_currentOutput))
-            MessageBox.Show($"Видео сохранено:\n{_currentOutput}", "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Information);
+        try
+        {
+            StopButton.IsEnabled = false;
+            await _recorder.StopAsync();
+            _timer.Stop();
+            StartButton.IsEnabled = true;
+            StartButton.Content = "●  Начать запись";
+            RecordingDot.Fill = new SolidColorBrush(Color.FromRgb(184, 192, 206));
+            CaptureStatus.Text = "СОХРАНЕНО";
+            CaptureStatus.Foreground = new SolidColorBrush(Color.FromRgb(33, 133, 86));
+            TimerText.Text = "00:00:00";
+            RefreshLibrary();
+            if (_currentOutput is not null && File.Exists(_currentOutput))
+                MessageBox.Show($"Видео сохранено:\n{_currentOutput}", "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            StopButton.IsEnabled = true;
+            MessageBox.Show(ex.Message, "Ошибка остановки записи", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void BrowseFolder_Click(object sender, RoutedEventArgs e)
     {
-        using var dialog = new System.Windows.Forms.FolderBrowserDialog { SelectedPath = _settings.OutputFolder, Description = "Выберите папку для записей ScreenPro" };
+        using var dialog = new System.Windows.Forms.FolderBrowserDialog
+        {
+            SelectedPath = _settings.OutputFolder,
+            Description = "Выберите папку для записей ScreenPro"
+        };
         if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
         {
-            _settings.OutputFolder = dialog.SelectedPath; FolderText.Text = dialog.SelectedPath; SettingsFolderText.Text = dialog.SelectedPath;
+            _settings.OutputFolder = dialog.SelectedPath;
+            FolderText.Text = dialog.SelectedPath;
+            SettingsFolderText.Text = dialog.SelectedPath;
         }
     }
+
     private void SaveSettings_Click(object sender, RoutedEventArgs e)
     {
-        SaveSettingsFromFields(); SettingsService.Save(_settings); SettingsStatus.Text = "Настройки сохранены.";
+        SaveSettingsFromFields();
+        SettingsService.Save(_settings);
+        SettingsStatus.Text = "Настройки сохранены.";
     }
+
     private void SaveSettingsFromFields()
     {
         var fpsText = (FpsCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "30 FPS";
         _settings.Fps = int.TryParse(fpsText.Split(' ')[0], out var fps) ? fps : 30;
         _settings.Quality = (QualityCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Стандартное";
-        _settings.Microphone = MicrophoneText.Text.Trim();
-        if (!string.IsNullOrWhiteSpace(FolderText.Text)) _settings.OutputFolder = FolderText.Text;
-        if (SettingsPage.Visibility == Visibility.Visible)
-        {
-            _settings.Microphone = SettingsMicText.Text.Trim();
-            _settings.OutputFolder = SettingsFolderText.Text;
-        }
+        _settings.Microphone = SettingsPage.Visibility == Visibility.Visible
+            ? SettingsMicText.Text.Trim()
+            : MicrophoneText.Text.Trim();
+        var folder = SettingsPage.Visibility == Visibility.Visible ? SettingsFolderText.Text : FolderText.Text;
+        if (!string.IsNullOrWhiteSpace(folder)) _settings.OutputFolder = folder;
         SettingsService.Save(_settings);
     }
-    private void SyncSettingsFields() { SettingsFolderText.Text = _settings.OutputFolder; SettingsMicText.Text = _settings.Microphone; }
+
+    private void SyncSettingsFields()
+    {
+        SettingsFolderText.Text = _settings.OutputFolder;
+        SettingsMicText.Text = _settings.Microphone;
+    }
 
     private void RefreshLibrary()
     {
         if (!Directory.Exists(_settings.OutputFolder)) return;
-        var items = Directory.EnumerateFiles(_settings.OutputFolder, "*.mp4").Select(p => new FileInfo(p))
+        var items = Directory.EnumerateFiles(_settings.OutputFolder, "*.mp4")
+            .Select(p => new FileInfo(p))
             .OrderByDescending(f => f.CreationTime)
-            .Select(f => new RecordingItem { Name=f.Name, FullPath=f.FullName, Created=f.CreationTime, SizeText=FormatSize(f.Length) }).ToList();
+            .Select(f => new RecordingItem
+            {
+                Name = f.Name, FullPath = f.FullName,
+                Created = f.CreationTime, SizeText = FormatSize(f.Length)
+            }).ToList();
         RecordingsList.ItemsSource = items;
     }
-    private static string FormatSize(long bytes) => bytes >= 1024L*1024*1024 ? $"{bytes/(1024d*1024*1024):0.00} GB" : $"{bytes/(1024d*1024):0.0} MB";
+
+    private static string FormatSize(long bytes) =>
+        bytes >= 1024L * 1024 * 1024 ? $"{bytes / (1024d * 1024 * 1024):0.00} GB" : $"{bytes / (1024d * 1024):0.0} MB";
+
     private void RefreshLibrary_Click(object sender, RoutedEventArgs e) => RefreshLibrary();
 
     private void AddClips_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Видео (*.mp4;*.mov;*.mkv;*.avi)|*.mp4;*.mov;*.mkv;*.avi|Все файлы (*.*)|*.*", Multiselect = true };
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "Видеофайлы (*.mp4;*.mov;*.mkv;*.avi;*.webm)|*.mp4;*.mov;*.mkv;*.avi;*.webm|Все файлы (*.*)|*.*",
+            Multiselect = true,
+            Title = "Добавить видео на временную шкалу"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        foreach (var file in dialog.FileNames)
+        {
+            if (_timeline.Any(c => string.Equals(c.FullPath, file, StringComparison.OrdinalIgnoreCase))) continue;
+            try
+            {
+                var info = new FileInfo(file);
+                var duration = _editor.GetDurationSeconds(file);
+                _timeline.Add(new EditorClip
+                {
+                    Index = _timeline.Count + 1,
+                    Name = info.Name,
+                    FullPath = info.FullName,
+                    DurationSeconds = duration,
+                    TrimStart = 0,
+                    TrimEnd = duration,
+                    SizeText = FormatSize(info.Length)
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Не удалось добавить файл «{Path.GetFileName(file)}».\n{ex.Message}",
+                    "Ошибка импорта", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        RefreshEditorStatus();
+        if (_timeline.Count > 0) TimelineGrid.SelectedIndex = 0;
+    }
+
+    private void AddMusic_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "Аудиофайлы (*.mp3;*.wav;*.m4a;*.aac;*.flac;*.ogg)|*.mp3;*.wav;*.m4a;*.aac;*.flac;*.ogg|Все файлы (*.*)|*.*",
+            Title = "Выберите музыку или фоновый звук"
+        };
         if (dialog.ShowDialog() == true)
         {
-            foreach (var file in dialog.FileNames)
-                if (!_editClips.Contains(file, StringComparer.OrdinalIgnoreCase)) _editClips.Add(file);
-            RefreshEditorList();
+            _musicPath = dialog.FileName;
+            MusicPathText.Text = _musicPath;
+            RefreshEditorStatus();
         }
+    }
+
+    private void ClearMusic_Click(object sender, RoutedEventArgs e)
+    {
+        _musicPath = null;
+        MusicPathText.Text = "Музыка не добавлена";
+        RefreshEditorStatus();
     }
 
     private void RemoveClip_Click(object sender, RoutedEventArgs e)
     {
-        if (EditorList.SelectedItem is ScreenPro.Models.EditorClip clip) _editClips.Remove(clip.FullPath);
-        RefreshEditorList();
+        if (TimelineGrid.SelectedItem is not EditorClip clip) return;
+        var index = _timeline.IndexOf(clip);
+        _timeline.Remove(clip);
+        ReindexClips();
+        if (_timeline.Count > 0) TimelineGrid.SelectedIndex = Math.Min(index, _timeline.Count - 1);
+        else ClearSelectedClip();
+        RefreshEditorStatus();
     }
 
     private void MoveClipUp_Click(object sender, RoutedEventArgs e) => MoveSelectedClip(-1);
     private void MoveClipDown_Click(object sender, RoutedEventArgs e) => MoveSelectedClip(1);
+
     private void MoveSelectedClip(int offset)
     {
-        if (EditorList.SelectedItem is not ScreenPro.Models.EditorClip clip) return;
-        var index = _editClips.IndexOf(clip.FullPath);
+        if (TimelineGrid.SelectedItem is not EditorClip clip) return;
+        var index = _timeline.IndexOf(clip);
         var target = index + offset;
-        if (index < 0 || target < 0 || target >= _editClips.Count) return;
-        (_editClips[index], _editClips[target]) = (_editClips[target], _editClips[index]);
-        RefreshEditorList();
-        EditorList.SelectedIndex = target;
+        if (target < 0 || target >= _timeline.Count) return;
+        _timeline.Move(index, target);
+        ReindexClips();
+        TimelineGrid.SelectedIndex = target;
+        RefreshEditorStatus();
     }
 
-    private void RefreshEditorList()
+    private void ReindexClips()
     {
-        var items = _editClips.Where(File.Exists).Select(p => new ScreenPro.Models.EditorClip
-        {
-            Name = Path.GetFileName(p), FullPath = p,
-            SizeText = FormatSize(new FileInfo(p).Length)
-        }).ToList();
-        EditorList.ItemsSource = items;
-        EditorCount.Text = $"Клипов: {items.Count}";
+        for (var i = 0; i < _timeline.Count; i++) _timeline[i].Index = i + 1;
+        TimelineGrid.Items.Refresh();
     }
+
+    private void TimelineGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (TimelineGrid.SelectedItem is not EditorClip clip)
+        {
+            ClearSelectedClip();
+            return;
+        }
+        SelectedClipName.Text = clip.Name;
+        TrimStartText.Text = clip.TrimStart.ToString("0.###", CultureInfo.InvariantCulture);
+        TrimEndText.Text = clip.TrimEnd.ToString("0.###", CultureInfo.InvariantCulture);
+        TrimInfo.Text = $"Исходная длительность: {clip.DurationText}. Выбранный фрагмент: {clip.TimelineDurationText}.";
+        PreviewInfo.Text = clip.Name;
+    }
+
+    private void ClearSelectedClip()
+    {
+        SelectedClipName.Text = "Клип не выбран";
+        TrimStartText.Text = "0";
+        TrimEndText.Text = "0";
+        TrimInfo.Text = "Добавьте ролики на временную шкалу.";
+        PreviewInfo.Text = "Предпросмотр клипа";
+        try { PreviewPlayer.Stop(); PreviewPlayer.Source = null; } catch { }
+    }
+
+    private void ApplyTrim_Click(object sender, RoutedEventArgs e)
+    {
+        if (TimelineGrid.SelectedItem is not EditorClip clip) return;
+        if (!double.TryParse(TrimStartText.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var start) ||
+            !double.TryParse(TrimEndText.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var end))
+        {
+            MessageBox.Show("Укажите начало и конец в секундах, например 2.5 и 18.", "Неверная обрезка", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (start < 0 || start >= clip.DurationSeconds || end <= start || end > clip.DurationSeconds)
+        {
+            MessageBox.Show($"Проверьте границы. Допустимый диапазон: 0–{clip.DurationSeconds:0.###} сек., конец должен быть позже начала.",
+                "Неверная обрезка", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        clip.TrimStart = start;
+        clip.TrimEnd = end;
+        TimelineGrid.Items.Refresh();
+        TrimInfo.Text = $"Применено. Длительность выбранного фрагмента: {clip.TimelineDurationText}.";
+        RefreshEditorStatus();
+    }
+
+    private void PreviewSelected_Click(object sender, RoutedEventArgs e)
+    {
+        if (TimelineGrid.SelectedItem is not EditorClip clip) return;
+        try
+        {
+            PreviewPlayer.Stop();
+            PreviewPlayer.Source = new Uri(clip.FullPath);
+            PreviewPlayer.Position = TimeSpan.FromSeconds(clip.TrimStart);
+            PreviewPlayer.Play();
+            PreviewInfo.Text = clip.Name;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Не удалось открыть предпросмотр. Возможно, Windows не поддерживает кодек этого файла.\n" + ex.Message,
+                "Предпросмотр", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void PlayPreview_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (PreviewPlayer.Source is null) PreviewSelected_Click(sender, e);
+            else PreviewPlayer.Play();
+        }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "Предпросмотр"); }
+    }
+
+    private void PausePreview_Click(object sender, RoutedEventArgs e) { try { PreviewPlayer.Pause(); } catch { } }
+    private void StopPreview_Click(object sender, RoutedEventArgs e) { try { PreviewPlayer.Stop(); } catch { } }
 
     private async void ExportJoined_Click(object sender, RoutedEventArgs e)
     {
-        if (_editClips.Count == 0) { MessageBox.Show("Сначала добавьте видеофайлы.", "ScreenPro"); return; }
-        var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Видео MP4 (*.mp4)|*.mp4", FileName = $"ScreenPro_Montage_{DateTime.Now:yyyyMMdd_HHmmss}.mp4", InitialDirectory = _settings.OutputFolder };
+        if (_timeline.Count == 0)
+        {
+            MessageBox.Show("Сначала добавьте видеофайлы на временную шкалу.", "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "Видео MP4 (*.mp4)|*.mp4",
+            FileName = $"ScreenPro_Montage_{DateTime.Now:yyyyMMdd_HHmmss}.mp4",
+            InitialDirectory = _settings.OutputFolder
+        };
         if (dialog.ShowDialog() != true) return;
+
+        if (!double.TryParse(TitleDurationText.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var titleDuration))
+            titleDuration = 5;
+
         ExportButton.IsEnabled = false;
-        EditorStatus.Text = "Идёт экспорт…";
+        EditorStatus.Text = "Выполняется монтаж и кодирование…";
         try
         {
-            await _editor.JoinAsync(_editClips.ToList(), dialog.FileName);
-            EditorStatus.Text = "Экспорт завершён";
-            MessageBox.Show($"Видео создано:\n{dialog.FileName}", "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Information);
+            await _editor.ExportAsync(
+                _timeline.ToList(),
+                _musicPath,
+                MusicVolumeSlider.Value,
+                TitleTextBox.Text,
+                Math.Max(0.5, titleDuration),
+                1920, 1080, 30,
+                "Стандартное",
+                dialog.FileName);
+            EditorStatus.Text = "Экспорт завершён успешно";
+            MessageBox.Show($"Готовое видео создано:\n{dialog.FileName}", "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Information);
         }
-        catch (Exception ex) { EditorStatus.Text = "Ошибка экспорта"; MessageBox.Show(ex.Message, "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch (Exception ex)
+        {
+            EditorStatus.Text = "Не удалось завершить экспорт";
+            MessageBox.Show(ex.Message, "Ошибка экспорта", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
         finally { ExportButton.IsEnabled = true; }
     }
 
-    private void OpenEditedVideo_Click(object sender, RoutedEventArgs e)
+    private void RefreshEditorStatus()
     {
-        if (EditorList.SelectedItem is ScreenPro.Models.EditorClip clip && File.Exists(clip.FullPath))
-            Process.Start(new ProcessStartInfo(clip.FullPath) { UseShellExecute = true });
+        EditorCount.Text = $"Клипов: {_timeline.Count} · Общая длительность: {TimeSpan.FromSeconds(_timeline.Sum(c => c.EffectiveDuration)):hh\\:mm\\:ss}";
     }
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
@@ -193,8 +396,13 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(_settings.OutputFolder);
         Process.Start(new ProcessStartInfo("explorer.exe", _settings.OutputFolder) { UseShellExecute = true });
     }
+
     protected override async void OnClosed(EventArgs e)
     {
-        _timer.Stop(); if (_recorder.IsRecording) await _recorder.StopAsync(); _recorder.Dispose(); base.OnClosed(e);
+        _timer.Stop();
+        try { PreviewPlayer.Stop(); } catch { }
+        if (_recorder.IsRecording) await _recorder.StopAsync();
+        _recorder.Dispose();
+        base.OnClosed(e);
     }
 }
