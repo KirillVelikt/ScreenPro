@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private AppSettings _settings = SettingsService.Load();
     private string? _currentOutput;
     private string? _musicPath;
+    private string? _voicePath;
     private double _previewStartSeconds;
 
     public MainWindow()
@@ -229,6 +230,28 @@ public partial class MainWindow : Window
         }
     }
 
+    private void AddVoice_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "Аудиофайлы (*.mp3;*.wav;*.m4a;*.aac;*.flac;*.ogg)|*.mp3;*.wav;*.m4a;*.aac;*.flac;*.ogg|Все файлы (*.*)|*.*",
+            Title = "Выберите файл озвучки или дикторский голос"
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            _voicePath = dialog.FileName;
+            VoicePathText.Text = _voicePath;
+            RefreshEditorStatus();
+        }
+    }
+
+    private void ClearVoice_Click(object sender, RoutedEventArgs e)
+    {
+        _voicePath = null;
+        VoicePathText.Text = "Озвучка не добавлена";
+        RefreshEditorStatus();
+    }
+
     private void ClearMusic_Click(object sender, RoutedEventArgs e)
     {
         _musicPath = null;
@@ -381,6 +404,8 @@ public partial class MainWindow : Window
                 _timeline.ToList(),
                 _musicPath,
                 MusicVolumeSlider.Value,
+                _voicePath,
+                VoiceVolumeSlider.Value,
                 TitleTextBox.Text,
                 Math.Max(0.5, titleDuration),
                 1920, 1080, 30,
@@ -426,6 +451,12 @@ public partial class MainWindow : Window
             }).ToList(),
             MusicPath = _musicPath,
             MusicVolume = MusicVolumeSlider.Value,
+            VoicePath = _voicePath,
+            VoiceVolume = VoiceVolumeSlider.Value,
+            VoicePath = _voicePath,
+            VoiceVolume = VoiceVolumeSlider.Value,
+            VoicePath = _voicePath,
+            VoiceVolume = VoiceVolumeSlider.Value,
             TitleText = TitleTextBox.Text,
             TitleDuration = TitleDurationText.Text
         };
@@ -467,6 +498,9 @@ public partial class MainWindow : Window
             _musicPath = !string.IsNullOrWhiteSpace(project.MusicPath) && File.Exists(project.MusicPath) ? project.MusicPath : null;
             MusicPathText.Text = _musicPath ?? "Музыка не добавлена";
             MusicVolumeSlider.Value = Math.Clamp(project.MusicVolume, 0, 1);
+            _voicePath = !string.IsNullOrWhiteSpace(project.VoicePath) && File.Exists(project.VoicePath) ? project.VoicePath : null;
+            VoicePathText.Text = _voicePath ?? "Озвучка не добавлена";
+            VoiceVolumeSlider.Value = Math.Clamp(project.VoiceVolume, 0, 2);
             TitleTextBox.Text = project.TitleText ?? "";
             TitleDurationText.Text = string.IsNullOrWhiteSpace(project.TitleDuration) ? "5" : project.TitleDuration;
             TimelineGrid.SelectedIndex = _timeline.Count > 0 ? 0 : -1;
@@ -485,6 +519,8 @@ public partial class MainWindow : Window
         public List<EditorProjectClip> Clips { get; set; } = new();
         public string? MusicPath { get; set; }
         public double MusicVolume { get; set; } = 0.18;
+        public string? VoicePath { get; set; }
+        public double VoiceVolume { get; set; } = 1;
         public string TitleText { get; set; } = "";
         public string TitleDuration { get; set; } = "5";
     }
