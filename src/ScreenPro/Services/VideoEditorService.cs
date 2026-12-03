@@ -127,7 +127,7 @@ public sealed class VideoEditorService
         }
         if (voiceInput >= 0)
         {
-            graph.Add($"[{voiceInput}:a:0]volume={F(Math.Clamp(voiceVolume, 0, 1))},aresample=48000[voice]");
+            graph.Add($"[{voiceInput}:a:0]volume={F(Math.Clamp(voiceVolume, 0, 2))},aresample=48000[voice]");
             mixInputs.Add("[voice]");
         }
         if (mixInputs.Count > 1)
