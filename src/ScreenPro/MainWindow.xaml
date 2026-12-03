@@ -126,6 +126,8 @@
                 <Grid x:Name="EditorPage" Visibility="Collapsed">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="2.1*"/><RowDefinition Height="1.2*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="0,0,0,12">
+                        <Button Content="Открыть проект" Click="OpenProject_Click"/>
+                        <Button Content="Сохранить проект" Margin="8,0,0,0" Click="SaveProject_Click"/>
                         <Button Content="＋ Импорт видео" Background="#315EFB" Foreground="White" BorderBrush="#315EFB" Click="AddClips_Click"/>
                         <Button Content="Добавить музыку" Margin="8,0,0,0" Click="AddMusic_Click"/>
                         <Button Content="Удалить клип" Margin="8,0,0,0" Click="RemoveClip_Click"/>
