@@ -158,6 +158,10 @@
                                 <TextBox x:Name="TrimEndText" Text="0"/>
                                 <Button Content="Применить обрезку" Margin="0,12,0,0" HorizontalAlignment="Left" Click="ApplyTrim_Click"/>
                                 <TextBlock x:Name="TrimInfo" Text="Конец 0 означает длительность исходного файла." FontSize="10" Foreground="#98A2B4" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                <TextBlock Text="Титр в начале ролика" Foreground="#7B879C" FontSize="11" Margin="0,16,0,5"/>
+                                <TextBox x:Name="TitleTextBox" ToolTip="Необязательно: текст поверх первых секунд видео"/>
+                                <TextBlock Text="Длительность титра, сек." Foreground="#7B879C" FontSize="11" Margin="0,8,0,5"/>
+                                <TextBox x:Name="TitleDurationText" Text="5"/>
                             </StackPanel>
                         </Border>
                     </Grid>
