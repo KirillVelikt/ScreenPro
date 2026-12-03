@@ -453,10 +453,6 @@ public partial class MainWindow : Window
             MusicVolume = MusicVolumeSlider.Value,
             VoicePath = _voicePath,
             VoiceVolume = VoiceVolumeSlider.Value,
-            VoicePath = _voicePath,
-            VoiceVolume = VoiceVolumeSlider.Value,
-            VoicePath = _voicePath,
-            VoiceVolume = VoiceVolumeSlider.Value,
             TitleText = TitleTextBox.Text,
             TitleDuration = TitleDurationText.Text
         };
