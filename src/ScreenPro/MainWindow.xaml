@@ -139,7 +139,7 @@
                         <Border Grid.Column="0" Background="#111827" CornerRadius="14" Padding="10" Margin="0,0,10,10">
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                <MediaElement x:Name="PreviewPlayer" LoadedBehavior="Manual" UnloadedBehavior="Stop" Stretch="Uniform" Volume="1"/>
+                                <MediaElement x:Name="PreviewPlayer" LoadedBehavior="Manual" UnloadedBehavior="Stop" Stretch="Uniform" Volume="1" MediaOpened="PreviewPlayer_MediaOpened"/>
                                 <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
                                     <Button Content="▶ Воспроизвести" Click="PlayPreview_Click"/>
                                     <Button Content="Ⅱ Пауза" Margin="8,0,0,0" Click="PausePreview_Click"/>
