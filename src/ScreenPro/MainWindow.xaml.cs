@@ -341,7 +341,17 @@ public partial class MainWindow : Window
         catch (Exception ex) { MessageBox.Show(ex.Message, "Предпросмотр"); }
     }
 
-    private void PreviewPlayer_MediaOpened(object sender, RoutedEventArgs e)\n    {\n        try { PreviewPlayer.Position = TimeSpan.FromSeconds(_previewStartSeconds); PreviewPlayer.Play(); } catch { }\n    }\n\n    private void PausePreview_Click(object sender, RoutedEventArgs e) { try { PreviewPlayer.Pause(); } catch { } }
+    private void PreviewPlayer_MediaOpened(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            PreviewPlayer.Position = TimeSpan.FromSeconds(_previewStartSeconds);
+            PreviewPlayer.Play();
+        }
+        catch { }
+    }
+
+    private void PausePreview_Click(object sender, RoutedEventArgs e) { try { PreviewPlayer.Pause(); } catch { } }
     private void StopPreview_Click(object sender, RoutedEventArgs e) { try { PreviewPlayer.Stop(); } catch { } }
 
     private async void ExportJoined_Click(object sender, RoutedEventArgs e)
