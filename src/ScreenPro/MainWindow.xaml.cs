@@ -89,7 +89,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StartButton.IsEnabled = true;
-            MessageBox.Show(ex.Message, "Не удалось начать запись", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show(ex.Message, "Не удалось начать запись", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -108,12 +108,12 @@ public partial class MainWindow : Window
             TimerText.Text = "00:00:00";
             RefreshLibrary();
             if (_currentOutput is not null && File.Exists(_currentOutput))
-                MessageBox.Show($"Видео сохранено:\n{_currentOutput}", "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Windows.MessageBox.Show($"Видео сохранено:\n{_currentOutput}", "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             StopButton.IsEnabled = true;
-            MessageBox.Show(ex.Message, "Ошибка остановки записи", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show(ex.Message, "Ошибка остановки записи", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -139,7 +139,7 @@ public partial class MainWindow : Window
             var devices = _recorder.GetAudioDevices();
             if (devices.Count == 0)
             {
-                MessageBox.Show("FFmpeg не обнаружил аудиоустройств DirectShow. Проверьте подключение микрофона и настройки звука Windows.",
+                System.Windows.MessageBox.Show("FFmpeg не обнаружил аудиоустройств DirectShow. Проверьте подключение микрофона и настройки звука Windows.",
                     "Аудиоустройства", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
@@ -196,7 +196,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Не удалось получить список устройств", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show(ex.Message, "Не удалось получить список устройств", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -275,7 +275,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Не удалось добавить файл «{Path.GetFileName(file)}».\n{ex.Message}",
+                System.Windows.MessageBox.Show($"Не удалось добавить файл «{Path.GetFileName(file)}».\n{ex.Message}",
                     "Ошибка импорта", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
@@ -389,12 +389,12 @@ public partial class MainWindow : Window
         if (!double.TryParse(TrimStartText.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var start) ||
             !double.TryParse(TrimEndText.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var end))
         {
-            MessageBox.Show("Укажите начало и конец в секундах, например 2.5 и 18.", "Неверная обрезка", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Windows.MessageBox.Show("Укажите начало и конец в секундах, например 2.5 и 18.", "Неверная обрезка", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         if (start < 0 || start >= clip.DurationSeconds || end <= start || end > clip.DurationSeconds)
         {
-            MessageBox.Show($"Проверьте границы. Допустимый диапазон: 0–{clip.DurationSeconds:0.###} сек., конец должен быть позже начала.",
+            System.Windows.MessageBox.Show($"Проверьте границы. Допустимый диапазон: 0–{clip.DurationSeconds:0.###} сек., конец должен быть позже начала.",
                 "Неверная обрезка", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -417,7 +417,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Не удалось открыть предпросмотр. Возможно, Windows не поддерживает кодек этого файла.\n" + ex.Message,
+            System.Windows.MessageBox.Show("Не удалось открыть предпросмотр. Возможно, Windows не поддерживает кодек этого файла.\n" + ex.Message,
                 "Предпросмотр", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -429,7 +429,7 @@ public partial class MainWindow : Window
             if (PreviewPlayer.Source is null) PreviewSelected_Click(sender, e);
             else PreviewPlayer.Play();
         }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Предпросмотр"); }
+        catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "Предпросмотр"); }
     }
 
     private void PreviewPlayer_MediaOpened(object sender, RoutedEventArgs e)
@@ -449,7 +449,7 @@ public partial class MainWindow : Window
     {
         if (_timeline.Count == 0)
         {
-            MessageBox.Show("Сначала добавьте видеофайлы на временную шкалу.", "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show("Сначала добавьте видеофайлы на временную шкалу.", "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -480,12 +480,12 @@ public partial class MainWindow : Window
                 "Стандартное",
                 dialog.FileName);
             EditorStatus.Text = "Экспорт завершён успешно";
-            MessageBox.Show($"Готовое видео создано:\n{dialog.FileName}", "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show($"Готовое видео создано:\n{dialog.FileName}", "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             EditorStatus.Text = "Не удалось завершить экспорт";
-            MessageBox.Show(ex.Message, "Ошибка экспорта", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show(ex.Message, "Ошибка экспорта", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally { ExportButton.IsEnabled = true; }
     }
@@ -500,7 +500,7 @@ public partial class MainWindow : Window
     {
         if (_timeline.Count == 0)
         {
-            MessageBox.Show("Добавьте хотя бы один клип перед сохранением проекта.", "ScreenPro");
+            System.Windows.MessageBox.Show("Добавьте хотя бы один клип перед сохранением проекта.", "ScreenPro");
             return;
         }
         var dialog = new Microsoft.Win32.SaveFileDialog
@@ -570,11 +570,11 @@ public partial class MainWindow : Window
             TimelineGrid.SelectedIndex = _timeline.Count > 0 ? 0 : -1;
             RefreshEditorStatus();
             EditorStatus.Text = "Проект загружен";
-            if (_timeline.Count == 0) MessageBox.Show("В проекте не найдено доступных исходных видеофайлов.", "ScreenPro");
+            if (_timeline.Count == 0) System.Windows.MessageBox.Show("В проекте не найдено доступных исходных видеофайлов.", "ScreenPro");
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Не удалось открыть проект.\n" + ex.Message, "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show("Не удалось открыть проект.\n" + ex.Message, "ScreenPro", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
