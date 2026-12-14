@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090d1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Для Эмилины">
+<link rel="apple-touch-icon" href="./icon.svg">
+<link rel="manifest" href="./manifest.webmanifest">
 <meta name="description" content="Небольшая история, созданная для Эмилины.">
 <title>Для Эмилины ❤️</title>
 <style>
@@ -23,6 +28,13 @@
 <section class="scene" id="s5"><div class="backdrop"></div><div class="music-panel" id="musicPanel"><div class="eyebrow">для тебя, Эмилина</div><h2 class="stage-title">Эта песня — тебе</h2><div class="equalizer" id="eq"></div><div class="heart-beat">♥</div><div class="lyrics" id="lyrics">Нажми «Слушать», чтобы началась наша маленькая музыкальная история.</div><div class="controls"><button class="btn primary" id="play">▶ Слушать</button><button class="btn" id="stop">Пауза</button></div><label class="upload">Можно выбрать свой MP3 <input id="mp3" type="file" accept="audio/mpeg,audio/mp3,audio/*"></label><audio id="customAudio" class="hidden" controls></audio><p class="small-note" id="songStatus">Встроенная мелодия создаётся прямо в браузере — интернет не нужен.</p></div></section>
 <section class="scene" id="s6"><div class="heart-sky"></div><div class="content"><div class="eyebrow">с теплом и надеждой</div><div class="final-card">Прости за всё, Эмилина...<br><span style="color:#ffe0a0">Спасибо, что ты есть.</span> ❤️</div><p class="sub">Как бы ты ни решила, я уважаю твои чувства.</p><button class="btn primary" id="again">Посмотреть ещё раз ↻</button></div></section>
 <div class="toast hidden" id="toast"></div>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
 <script>
 (function(){
 'use strict';
