@@ -1,0 +1,41 @@
+name: Publish For Emilina
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'For-Emilina/**'
+      - '.github/workflows/publish-for-emilina.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload Emilina site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: For-Emilina
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
