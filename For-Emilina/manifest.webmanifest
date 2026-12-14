@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Для Эмилины",
+  "short_name": "Эмилина",
+  "description": "Небольшая история, созданная для Эмилины.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090d1c",
+  "theme_color": "#090d1c",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
