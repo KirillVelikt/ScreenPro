@@ -21,3 +21,16 @@
 
 ## Примечание
 Визуальные эффекты создаются CSS, Canvas и встроенным SVG-подобным оформлением; внешние URL и сторонние зависимости не используются.
+
+## Публикация по публичной ссылке
+
+Workflow `.github/workflows/publish-for-emilina.yml` уже добавлен. Осталась одноразовая активация GitHub Pages в настройках репозитория:
+
+1. Откройте [Settings → Pages](https://github.com/KirillVelikt/ScreenPro/settings/pages).
+2. В блоке **Build and deployment** установите **Source: GitHub Actions**.
+3. Откройте [Actions → Publish For Emilina](https://github.com/KirillVelikt/ScreenPro/actions/workflows/publish-for-emilina.yml) и нажмите **Run workflow**.
+
+После успешного выполнения сайт будет доступен по адресу:
+https://kirillvelikt.github.io/ScreenPro/
+
+Публикация запускается автоматически при следующих изменениях внутри `For-Emilina/`.
