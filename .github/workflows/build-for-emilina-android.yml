@@ -1,4 +1,5 @@
 name: Build For Emilina Android APK
+# Builds the offline Android wrapper for the Emilina postcard.
 
 on:
   push:
