@@ -34,3 +34,17 @@ Workflow `.github/workflows/publish-for-emilina.yml` уже добавлен. О
 https://kirillvelikt.github.io/ScreenPro/
 
 Публикация запускается автоматически при следующих изменениях внутри `For-Emilina/`.
+
+
+## Android APK
+
+Исходники Android-оболочки находятся в папке `android`. Приложение открывает локальную копию открытки из Android assets, поэтому для работы самой открытки интернет не требуется.
+
+APK собирается автоматически GitHub Actions при изменениях в `For-Emilina/index.html` или `For-Emilina/android/**`.
+
+1. Открой вкладку **Actions** репозитория.
+2. Выбери **Build For Emilina Android APK**.
+3. После успешной сборки открой запуск и скачай artifact **For-Emilina-Android-APK**.
+4. Распакуй ZIP и установи `app-debug.apk` на Android.
+
+Пакет: `com.kirillvelikt.emilina`. Минимальная версия Android — 6.0 (API 23).
